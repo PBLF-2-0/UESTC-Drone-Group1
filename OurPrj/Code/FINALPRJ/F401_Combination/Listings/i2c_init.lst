@@ -1,0 +1,456 @@
+
+
+
+ARM Macro Assembler    Page 1 
+
+
+    1 00000000         ; I2C_Init.s - STM32F401RET6 I2C3初始化 (使用PC0-SC
+                       L, PC1-SDA)
+    2 00000000                 AREA             I2C_INIT, CODE, READONLY
+    3 00000000                 EXPORT           I2C1_Init
+    4 00000000                 EXPORT           I2C_WriteByte
+    5 00000000                 EXPORT           I2C_ReadBytes
+    6 00000000                 THUMB
+    7 00000000         
+    8 00000000         I2C1_Init
+                               PROC
+    9 00000000         ; 使能GPIOC和I2C3时钟
+   10 00000000 484D            LDR              R0, =0x40023800 ; RCC基地址 
+                                                            (F401)
+   11 00000002 6B01            LDR              R1, [R0, #0x30] ; RCC_AHB1ENR
+   12 00000004 F041 0104       ORR              R1, R1, #0x00000004 
+                                                            ; 使能GPIOC时钟
+                                                            
+   13 00000008 6301            STR              R1, [R0, #0x30]
+   14 0000000A         
+   15 0000000A 6C01            LDR              R1, [R0, #0x40] ; RCC_APB1ENR
+   16 0000000C F041 4180       ORR              R1, R1, #0x40000000 
+                                                            ; 使能I2C3时钟
+   17 00000010 6401            STR              R1, [R0, #0x40]
+   18 00000012         
+   19 00000012         ; 配置PC0(SCL), PC1(SDA)为AF4开漏输出
+   20 00000012 484A            LDR              R0, =0x40020800 
+                                                            ; GPIOC基地址
+   21 00000014 6801            LDR              R1, [R0, #0x00] ; GPIOC_MODER
+   22 00000016 F021 010F       BIC              R1, R1, #0x0000000F ; 清除PC0
+                                                            ,PC1模式
+   23 0000001A F041 010A       ORR              R1, R1, #0x0000000A ; PC0,PC1�
+                                                            �置为AF模式 (10
+                                                            )
+   24 0000001E 6001            STR              R1, [R0, #0x00]
+   25 00000020         
+   26 00000020 6881            LDR              R1, [R0, #0x08] ; GPIOC_OTYPER
+   27 00000022 F041 0103       ORR              R1, R1, #0x00000003 ; PC0,PC1�
+                                                            �置为开漏输出
+                                                            
+   28 00000026 6081            STR              R1, [R0, #0x08]
+   29 00000028         
+   30 00000028 68C1            LDR              R1, [R0, #0x0C] ; GPIOC_OSPEEDR
+                                                            
+   31 0000002A F041 010F       ORR              R1, R1, #0x0000000F ; PC0,PC1�
+                                                            �速模式
+   32 0000002E 60C1            STR              R1, [R0, #0x0C]
+   33 00000030         
+   34 00000030 6A01            LDR              R1, [R0, #0x20] ; GPIOC_AFRL
+   35 00000032 F021 01FF       BIC              R1, R1, #0x000000FF ; 清除PC0
+                                                            ,PC1 AF配置
+   36 00000036 F041 0144       ORR              R1, R1, #0x00000044 ; PC0,PC1�
+                                                            �置为AF4 (I2C3)
+   37 0000003A 6201            STR              R1, [R0, #0x20]
+   38 0000003C         
+   39 0000003C         ; 配置I2C3
+   40 0000003C 4840            LDR              R0, =0x40005C00 ; I2C3基地址
+                                                            
+   41 0000003E         
+   42 0000003E         ; 禁用I2C3
+
+
+
+ARM Macro Assembler    Page 2 
+
+
+   43 0000003E F04F 0100       MOV              R1, #0x0000
+   44 00000042 6001            STR              R1, [R0, #0x00] ; I2C_CR1 PE=0
+   45 00000044         
+   46 00000044         ; 配置时钟频率 (42MHz PCLK1, 标准模式100kHz)
+   47 00000044 F04F 01D2       MOV              R1, #0x00D2 ; 42MHz/100kHz/2 = 
+                                                            210, 0xD2 = 210
+   48 00000048 61C1            STR              R1, [R0, #0x1C] ; I2C_CCR
+   49 0000004A         
+   50 0000004A         ; 配置上升时间
+   51 0000004A F04F 012B       MOV              R1, #0x2B   ; 1000ns最大上�
+                                                            �时间 (42MHz * 10
+                                                            00ns = 42 -> 0x2B)
+   52 0000004E 6201            STR              R1, [R0, #0x20] ; I2C_TRISE
+   53 00000050         
+   54 00000050         ; 使能I2C3
+   55 00000050 F04F 0101       MOV              R1, #0x0001
+   56 00000054 6001            STR              R1, [R0, #0x00] ; I2C_CR1 PE=1
+   57 00000056         
+   58 00000056 4770            BX               LR
+   59 00000058                 ENDP
+   60 00000058         
+   61 00000058         ; I2C启动条件
+   62 00000058         I2C_GenerateSTART
+                               PROC
+   63 00000058 4939            LDR              R1, =0x40005C00 ; I2C3基地址
+                                                            
+   64 0000005A F44F 7280       MOV              R2, #0x0100 ; START位
+   65 0000005E 680B            LDR              R3, [R1, #0x00] ; I2C_CR1
+   66 00000060 EA43 0302       ORR              R3, R3, R2
+   67 00000064 600B            STR              R3, [R1, #0x00]
+   68 00000066         
+   69 00000066         ; 等待START条件发送完成
+   70 00000066         wait_start
+   71 00000066 698B            LDR              R3, [R1, #0x18] ; I2C_SR1
+   72 00000068 F013 0F01       TST              R3, #0x0001 ; 检查SB标志
+   73 0000006C D0FB            BEQ              wait_start
+   74 0000006E         
+   75 0000006E 4770            BX               LR
+   76 00000070                 ENDP
+   77 00000070         
+   78 00000070         ; I2C发送地址
+   79 00000070         I2C_SendAddress
+                               PROC
+   80 00000070         ; R0: 地址 + 读/写位
+   81 00000070 4933            LDR              R1, =0x40005C00
+   82 00000072 6108            STR              R0, [R1, #0x10] ; I2C_DR
+   83 00000074         
+   84 00000074         ; 等待地址发送完成
+   85 00000074         wait_addr
+   86 00000074 698A            LDR              R2, [R1, #0x18] ; I2C_SR1
+   87 00000076 F012 0F02       TST              R2, #0x0002 ; 检查ADDR标志
+   88 0000007A D0FB            BEQ              wait_addr
+   89 0000007C         
+   90 0000007C         ; 清除ADDR标志
+   91 0000007C 698A            LDR              R2, [R1, #0x18] ; 读SR1
+   92 0000007E 694A            LDR              R2, [R1, #0x14] ; 读SR2
+   93 00000080 4770            BX               LR
+   94 00000082                 ENDP
+   95 00000082         
+
+
+
+ARM Macro Assembler    Page 3 
+
+
+   96 00000082         ; I2C发送数据
+   97 00000082         I2C_SendData
+                               PROC
+   98 00000082         ; R0: 数据
+   99 00000082 492F            LDR              R1, =0x40005C00
+  100 00000084 6108            STR              R0, [R1, #0x10] ; I2C_DR
+  101 00000086         
+  102 00000086         ; 等待数据发送完成
+  103 00000086         wait_data
+  104 00000086 698A            LDR              R2, [R1, #0x18] ; I2C_SR1
+  105 00000088 F012 0F84       TST              R2, #0x0084 ; 检查BTF或TXE
+  106 0000008C D0FB            BEQ              wait_data
+  107 0000008E         
+  108 0000008E 4770            BX               LR
+  109 00000090                 ENDP
+  110 00000090         
+  111 00000090         ; I2C停止条件
+  112 00000090         I2C_GenerateSTOP
+                               PROC
+  113 00000090 492B            LDR              R1, =0x40005C00
+  114 00000092 F44F 7200       MOV              R2, #0x0200 ; STOP位
+  115 00000096 680B            LDR              R3, [R1, #0x00] ; I2C_CR1
+  116 00000098 EA43 0302       ORR              R3, R3, R2
+  117 0000009C 600B            STR              R3, [R1, #0x00]
+  118 0000009E         
+  119 0000009E         ; 等待总线空闲
+  120 0000009E         wait_stop
+  121 0000009E 698B            LDR              R3, [R1, #0x18] ; I2C_SR1
+  122 000000A0 F013 0F04       TST              R3, #0x0004 ; 检查STOPF标志
+                                                            
+  123 000000A4 D0FB            BEQ              wait_stop
+  124 000000A6         
+  125 000000A6 4770            BX               LR
+  126 000000A8                 ENDP
+  127 000000A8         
+  128 000000A8         ; I2C写单字节
+  129 000000A8         I2C_WriteByte
+                               PROC
+  130 000000A8         ; R0: I2C地址, R1: 寄存器地址, R2: 数据
+  131 000000A8 B538            PUSH             {R3-R5, LR}
+  132 000000AA         
+  133 000000AA F7FF FFFE       BL               I2C_GenerateSTART
+  134 000000AE         
+  135 000000AE         ; 发送设备地址(写模式)
+  136 000000AE EA4F 0340       LSL              R3, R0, #1  ; 左移1位，最�
+                                                            ��位为0(写)
+  137 000000B2 4618            MOV              R0, R3
+  138 000000B4 F7FF FFFE       BL               I2C_SendAddress
+  139 000000B8         
+  140 000000B8         ; 发送寄存器地址
+  141 000000B8 4608            MOV              R0, R1
+  142 000000BA F7FF FFFE       BL               I2C_SendData
+  143 000000BE         
+  144 000000BE         ; 发送数据
+  145 000000BE 4610            MOV              R0, R2
+  146 000000C0 F7FF FFFE       BL               I2C_SendData
+  147 000000C4         
+  148 000000C4 F7FF FFFE       BL               I2C_GenerateSTOP
+  149 000000C8         
+
+
+
+ARM Macro Assembler    Page 4 
+
+
+  150 000000C8 BD38            POP              {R3-R5, PC}
+  151 000000CA                 ENDP
+  152 000000CA         
+  153 000000CA         ; I2C读多字节
+  154 000000CA         I2C_ReadBytes
+                               PROC
+  155 000000CA         ; R0: I2C地址, R1: 寄存器地址, R2: 数据缓冲�
+                       �, R3: 字节数
+  156 000000CA B5F0            PUSH             {R4-R7, LR}
+  157 000000CC 4C1C            LDR              R4, =0x40005C00 ; I2C3基地址
+                                                            
+  158 000000CE         
+  159 000000CE         ; 第一阶段：写寄存器地址
+  160 000000CE F7FF FFFE       BL               I2C_GenerateSTART
+  161 000000D2         
+  162 000000D2         ; 发送设备地址(写模式)
+  163 000000D2 EA4F 0540       LSL              R5, R0, #1  ; 左移1位，最�
+                                                            ��位为0(写)
+  164 000000D6 4628            MOV              R0, R5
+  165 000000D8 F7FF FFFE       BL               I2C_SendAddress
+  166 000000DC         
+  167 000000DC         ; 发送寄存器地址
+  168 000000DC 4608            MOV              R0, R1
+  169 000000DE F7FF FFFE       BL               I2C_SendData
+  170 000000E2         
+  171 000000E2         ; 重新起始条件
+  172 000000E2 F7FF FFFE       BL               I2C_GenerateSTART
+  173 000000E6         
+  174 000000E6         ; 发送设备地址(读模式)
+  175 000000E6 EA4F 0540       LSL              R5, R0, #1
+  176 000000EA F045 0501       ORR              R5, R5, #1  ; 最低位为1(读
+                                                            )
+  177 000000EE 4628            MOV              R0, R5
+  178 000000F0 F7FF FFFE       BL               I2C_SendAddress
+  179 000000F4         
+  180 000000F4         ; 配置ACK
+  181 000000F4 6825            LDR              R5, [R4, #0x00] ; I2C_CR1
+  182 000000F6 F445 6580       ORR              R5, R5, #0x0400 ; 使能ACK
+  183 000000FA 6025            STR              R5, [R4, #0x00]
+  184 000000FC         
+  185 000000FC         ; 读取数据
+  186 000000FC 1E5B            SUBS             R3, R3, #1
+  187 000000FE D008            BEQ              read_last_byte
+  188 00000100         
+  189 00000100         read_loop
+  190 00000100         ; 等待RXNE
+  191 00000100         wait_rxne
+  192 00000100 69A5            LDR              R5, [R4, #0x18] ; I2C_SR1
+  193 00000102 F015 0F40       TST              R5, #0x0040 ; 检查RXNE
+  194 00000106 D0FB            BEQ              wait_rxne
+  195 00000108         
+  196 00000108 6926            LDR              R6, [R4, #0x10] ; 读取数据
+  197 0000010A F802 6B01       STRB             R6, [R2], #1 ; 存储并递增�
+                                                            ��针
+  198 0000010E         
+  199 0000010E 1E5B            SUBS             R3, R3, #1
+  200 00000110 D1F6            BNE              read_loop
+  201 00000112         
+  202 00000112         read_last_byte
+
+
+
+ARM Macro Assembler    Page 5 
+
+
+  203 00000112         ; 最后一个字节，禁用ACK
+  204 00000112 6825            LDR              R5, [R4, #0x00] ; I2C_CR1
+  205 00000114 F425 6580       BIC              R5, R5, #0x0400 ; 禁用ACK
+  206 00000118 6025            STR              R5, [R4, #0x00]
+  207 0000011A         
+  208 0000011A         ; 等待最后一个字节
+  209 0000011A         wait_last
+  210 0000011A 69A5            LDR              R5, [R4, #0x18] ; I2C_SR1
+  211 0000011C F015 0F40       TST              R5, #0x0040 ; 检查RXNE
+  212 00000120 D0FB            BEQ              wait_last
+  213 00000122         
+  214 00000122 6926            LDR              R6, [R4, #0x10] ; 读取最后�
+                                                            ��个字节
+  215 00000124 F802 6B01       STRB             R6, [R2], #1
+  216 00000128         
+  217 00000128 F7FF FFFE       BL               I2C_GenerateSTOP
+  218 0000012C         
+  219 0000012C         ; 重新使能ACK
+  220 0000012C 6825            LDR              R5, [R4, #0x00] ; I2C_CR1
+  221 0000012E F445 6580       ORR              R5, R5, #0x0400 ; 使能ACK
+  222 00000132 6025            STR              R5, [R4, #0x00]
+  223 00000134         
+  224 00000134 BDF0            POP              {R4-R7, PC}
+  225 00000136                 ENDP
+  226 00000136         
+  227 00000136                 END
+              00 00 40023800 
+              40020800 
+              40005C00 
+Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M4.fp --apcs=int
+erwork --depend=.\objects\i2c_init.d -o.\objects\i2c_init.o -I.\RTE\_f401 -I"D:
+\cache\Development board cache\Keil5\ARM\PACK\Keil\STM32F4xx_DFP\1.0.8\Device\I
+nclude" -I"D:\cache\Development board cache\Keil5\ARM\CMSIS\Include" --predefin
+e="__MICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 524" --predefine="STM
+32F401xx SETA 1" --list=.\listings\i2c_init.lst User\I2C_Init.s
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Relocatable symbols
+
+I2C1_Init 00000000
+
+Symbol: I2C1_Init
+   Definitions
+      At line 8 in file User\I2C_Init.s
+   Uses
+      At line 3 in file User\I2C_Init.s
+Comment: I2C1_Init used once
+I2C_GenerateSTART 00000058
+
+Symbol: I2C_GenerateSTART
+   Definitions
+      At line 62 in file User\I2C_Init.s
+   Uses
+      At line 133 in file User\I2C_Init.s
+      At line 160 in file User\I2C_Init.s
+      At line 172 in file User\I2C_Init.s
+
+I2C_GenerateSTOP 00000090
+
+Symbol: I2C_GenerateSTOP
+   Definitions
+      At line 112 in file User\I2C_Init.s
+   Uses
+      At line 148 in file User\I2C_Init.s
+      At line 217 in file User\I2C_Init.s
+
+I2C_INIT 00000000
+
+Symbol: I2C_INIT
+   Definitions
+      At line 2 in file User\I2C_Init.s
+   Uses
+      None
+Comment: I2C_INIT unused
+I2C_ReadBytes 000000CA
+
+Symbol: I2C_ReadBytes
+   Definitions
+      At line 154 in file User\I2C_Init.s
+   Uses
+      At line 5 in file User\I2C_Init.s
+Comment: I2C_ReadBytes used once
+I2C_SendAddress 00000070
+
+Symbol: I2C_SendAddress
+   Definitions
+      At line 79 in file User\I2C_Init.s
+   Uses
+      At line 138 in file User\I2C_Init.s
+      At line 165 in file User\I2C_Init.s
+      At line 178 in file User\I2C_Init.s
+
+I2C_SendData 00000082
+
+Symbol: I2C_SendData
+   Definitions
+      At line 97 in file User\I2C_Init.s
+   Uses
+
+
+
+ARM Macro Assembler    Page 2 Alphabetic symbol ordering
+Relocatable symbols
+
+      At line 142 in file User\I2C_Init.s
+      At line 146 in file User\I2C_Init.s
+      At line 169 in file User\I2C_Init.s
+
+I2C_WriteByte 000000A8
+
+Symbol: I2C_WriteByte
+   Definitions
+      At line 129 in file User\I2C_Init.s
+   Uses
+      At line 4 in file User\I2C_Init.s
+Comment: I2C_WriteByte used once
+read_last_byte 00000112
+
+Symbol: read_last_byte
+   Definitions
+      At line 202 in file User\I2C_Init.s
+   Uses
+      At line 187 in file User\I2C_Init.s
+Comment: read_last_byte used once
+read_loop 00000100
+
+Symbol: read_loop
+   Definitions
+      At line 189 in file User\I2C_Init.s
+   Uses
+      At line 200 in file User\I2C_Init.s
+Comment: read_loop used once
+wait_addr 00000074
+
+Symbol: wait_addr
+   Definitions
+      At line 85 in file User\I2C_Init.s
+   Uses
+      At line 88 in file User\I2C_Init.s
+Comment: wait_addr used once
+wait_data 00000086
+
+Symbol: wait_data
+   Definitions
+      At line 103 in file User\I2C_Init.s
+   Uses
+      At line 106 in file User\I2C_Init.s
+Comment: wait_data used once
+wait_last 0000011A
+
+Symbol: wait_last
+   Definitions
+      At line 209 in file User\I2C_Init.s
+   Uses
+      At line 212 in file User\I2C_Init.s
+Comment: wait_last used once
+wait_rxne 00000100
+
+Symbol: wait_rxne
+   Definitions
+      At line 191 in file User\I2C_Init.s
+   Uses
+      At line 194 in file User\I2C_Init.s
+
+
+
+ARM Macro Assembler    Page 3 Alphabetic symbol ordering
+Relocatable symbols
+
+Comment: wait_rxne used once
+wait_start 00000066
+
+Symbol: wait_start
+   Definitions
+      At line 70 in file User\I2C_Init.s
+   Uses
+      At line 73 in file User\I2C_Init.s
+Comment: wait_start used once
+wait_stop 0000009E
+
+Symbol: wait_stop
+   Definitions
+      At line 120 in file User\I2C_Init.s
+   Uses
+      At line 123 in file User\I2C_Init.s
+Comment: wait_stop used once
+16 symbols
+352 symbols in table

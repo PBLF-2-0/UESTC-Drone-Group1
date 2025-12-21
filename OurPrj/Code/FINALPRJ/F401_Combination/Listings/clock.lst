@@ -1,0 +1,162 @@
+
+
+
+ARM Macro Assembler    Page 1 
+
+
+    1 00000000         ; Clock.s - STM32F401RET6 系统时钟初始化
+    2 00000000                 AREA             CLOCK_INIT, CODE, READONLY
+    3 00000000                 EXPORT           SystemClock_Init
+    4 00000000                 THUMB
+    5 00000000         
+    6 00000000         SystemClock_Init
+                               PROC
+    7 00000000         ; 使能外部晶振 (HSE)
+    8 00000000 481D            LDR              R0, =0x40023800 ; RCC基地址 
+                                                            (F401)
+    9 00000002 6801            LDR              R1, [R0, #0x00] ; RCC_CR
+   10 00000004 F441 3180       ORR              R1, R1, #0x00010000 ; 使能HSE
+                                                            
+   11 00000008 6001            STR              R1, [R0, #0x00]
+   12 0000000A         
+   13 0000000A         ; 等待HSE就绪
+   14 0000000A         wait_hse
+   15 0000000A 6801            LDR              R1, [R0, #0x00]
+   16 0000000C F411 3100       ANDS             R1, R1, #0x00020000
+   17 00000010 D0FB            BEQ              wait_hse
+   18 00000012         
+   19 00000012         ; 配置PLL (8MHz * 84 = 336MHz, 然后/2 = 168MHz系统
+                       时钟)
+   20 00000012 6841            LDR              R1, [R0, #0x04] ; RCC_PLLCFGR
+   21 00000014 F021 31FF       BIC              R1, R1, #0xFFFFFFFF ; 清除所
+                                                            有配置
+   22 00000018 F441 0180       ORR              R1, R1, #0x00400000 
+                                                            ; PLL源选择HSE
+   23 0000001C F041 0104       ORR              R1, R1, #0x00000004 ; PLLM = 4 
+                                                            (8MHz/4 = 2MHz)
+   24 00000020 F441 4128       ORR              R1, R1, #0x0000A800 ; PLLN = 16
+                                                            8 (2MHz * 168 = 336
+                                                            MHz)
+   25 00000024 F441 3180       ORR              R1, R1, #0x00010000 ; PLLP = 2 
+                                                            (336MHz/2 = 168MHz)
+                                                            
+   26 00000028 F041 0100       ORR              R1, R1, #0x00000000 ; PLLQ = 4 
+                                                            (336MHz/4 = 84MHz)
+   27 0000002C 6041            STR              R1, [R0, #0x04]
+   28 0000002E         
+   29 0000002E         ; 配置预分频器
+   30 0000002E 6881            LDR              R1, [R0, #0x08] ; RCC_CFGR
+   31 00000030 F021 01F0       BIC              R1, R1, #0x000000F0 ; 清除AHB
+                                                            预分频
+   32 00000034 F041 0100       ORR              R1, R1, #0x00000000 ; AHB不分
+                                                            频 (168MHz)
+   33 00000038 F421 51E0       BIC              R1, R1, #0x00001C00 ; 清除APB
+                                                            1预分频
+   34 0000003C F441 51A0       ORR              R1, R1, #0x00001400 ; APB1 4分
+                                                            频 (42MHz)
+   35 00000040 F421 4160       BIC              R1, R1, #0x0000E000 ; 清除APB
+                                                            2预分频
+   36 00000044 F441 4100       ORR              R1, R1, #0x00008000 ; APB2 2分
+                                                            频 (84MHz)
+   37 00000048 6081            STR              R1, [R0, #0x08]
+   38 0000004A         
+   39 0000004A         ; 使能PLL
+   40 0000004A 6801            LDR              R1, [R0, #0x00]
+   41 0000004C F041 7180       ORR              R1, R1, #0x01000000
+
+
+
+ARM Macro Assembler    Page 2 
+
+
+   42 00000050 6001            STR              R1, [R0, #0x00]
+   43 00000052         
+   44 00000052         ; 等待PLL就绪
+   45 00000052         wait_pll
+   46 00000052 6801            LDR              R1, [R0, #0x00]
+   47 00000054 F011 7100       ANDS             R1, R1, #0x02000000
+   48 00000058 D0FB            BEQ              wait_pll
+   49 0000005A         
+   50 0000005A         ; 设置Flash等待状态
+   51 0000005A 4808            LDR              R0, =0x40023C00 ; FLASH基地�
+                                                            � (F401)
+   52 0000005C F240 5102       LDR              R1, =0x00000502 ; 5等待状态
+                                                            ，预取指使能�
+                                                            ��指令缓存使�
+                                                            �，数据缓存使
+                                                            能
+   53 00000060 6001            STR              R1, [R0, #0x00]
+   54 00000062         
+   55 00000062         ; 切换系统时钟到PLL
+   56 00000062 4805            LDR              R0, =0x40023800 ; RCC基地址
+   57 00000064 6881            LDR              R1, [R0, #0x08] ; RCC_CFGR
+   58 00000066 F041 0102       ORR              R1, R1, #0x00000002 ; 选择PLL
+                                                            作为系统时钟
+   59 0000006A 6081            STR              R1, [R0, #0x08]
+   60 0000006C         
+   61 0000006C         ; 等待时钟切换完成
+   62 0000006C         wait_clock
+   63 0000006C 6881            LDR              R1, [R0, #0x08]
+   64 0000006E F001 010C       AND              R1, R1, #0x0000000C
+   65 00000072 2908            CMP              R1, #0x00000008
+   66 00000074 D1FA            BNE              wait_clock
+   67 00000076         
+   68 00000076 4770            BX               LR
+   69 00000078                 ENDP
+   70 00000078                 END
+              40023800 
+              40023C00 
+Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M4.fp --apcs=int
+erwork --depend=.\objects\clock.d -o.\objects\clock.o -I.\RTE\_f401 -I"D:\cache
+\Development board cache\Keil5\ARM\PACK\Keil\STM32F4xx_DFP\1.0.8\Device\Include
+" -I"D:\cache\Development board cache\Keil5\ARM\CMSIS\Include" --predefine="__M
+ICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 524" --predefine="STM32F401
+xx SETA 1" --list=.\listings\clock.lst User\Clock.s
+
+
+
+ARM Macro Assembler    Page 1 Alphabetic symbol ordering
+Relocatable symbols
+
+CLOCK_INIT 00000000
+
+Symbol: CLOCK_INIT
+   Definitions
+      At line 2 in file User\Clock.s
+   Uses
+      None
+Comment: CLOCK_INIT unused
+SystemClock_Init 00000000
+
+Symbol: SystemClock_Init
+   Definitions
+      At line 6 in file User\Clock.s
+   Uses
+      At line 3 in file User\Clock.s
+Comment: SystemClock_Init used once
+wait_clock 0000006C
+
+Symbol: wait_clock
+   Definitions
+      At line 62 in file User\Clock.s
+   Uses
+      At line 66 in file User\Clock.s
+Comment: wait_clock used once
+wait_hse 0000000A
+
+Symbol: wait_hse
+   Definitions
+      At line 14 in file User\Clock.s
+   Uses
+      At line 17 in file User\Clock.s
+Comment: wait_hse used once
+wait_pll 00000052
+
+Symbol: wait_pll
+   Definitions
+      At line 45 in file User\Clock.s
+   Uses
+      At line 48 in file User\Clock.s
+Comment: wait_pll used once
+5 symbols
+341 symbols in table

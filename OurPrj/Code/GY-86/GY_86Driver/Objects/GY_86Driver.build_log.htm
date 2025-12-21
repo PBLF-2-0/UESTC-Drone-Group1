@@ -1,0 +1,424 @@
+<html>
+<body>
+<pre>
+<h1>µVision Build Log</h1>
+<h2>Tool Versions:</h2>
+IDE-Version: ¦ÌVision V5.43.1.0
+Copyright (C) 2025 ARM Ltd and ARM Germany GmbH. All rights reserved.
+License Information: hanyi guo, uestc, LIC=32B1Q-NUNTS-WFLI7-E86HV-I3FTN-6WMAH
+ 
+Tool Versions:
+Toolchain:       MDK-ARM Plus  Version: 5.43.0.0
+Toolchain Path:  E:\Keil_v5\ARM\ARMCLANG\Bin
+C Compiler:      ArmClang.exe V6.24
+Assembler:       Armasm.exe V6.24
+Linker/Locator:  ArmLink.exe V6.24
+Library Manager: ArmAr.exe V6.24
+Hex Converter:   FromElf.exe V6.24
+CPU DLL:         SARMCM3.DLL V5.43.0.0
+Dialog DLL:      DCM.DLL V1.17.5.0
+Target DLL:      STLink\ST-LINKIII-KEIL_SWO.dll V3.3.1.0
+Dialog DLL:      TCM.DLL V1.56.6.0
+ 
+<h2>Project:</h2>
+E:\SiZhouFeiXingQi\Practice\Task4\GY_86Driver\GY_86Driver.uvprojx
+Project File Date:  11/16/2025
+
+<h2>Output:</h2>
+*** Using Compiler 'V6.24', folder: 'E:\Keil_v5\ARM\ARMCLANG\Bin'
+Rebuild target 'Target_1'
+USER/stm32f4xx_it.c(24): warning: In file included from...
+USER\stm32f4xx_it.h(30): warning: In file included from...
+USER\stm32f4xx.h(115): error: "Please select first the target STM32F4xx device used in your application (in stm32f4xx.h file)"
+  115 |  #error "Please select first the target STM32F4xx device used in your application (in stm32f4xx.h file)"
+      |   ^
+USER/stm32f4xx_it.c(24): warning: In file included from...
+USER\stm32f4xx_it.h(30): warning: In file included from...
+USER\stm32f4xx.h(811): warning: In file included from...
+./CORE\core_cm4.h(189): warning: In file included from...
+./CORE\core_cmFunc.h(629): error: unknown register name 'vfpcc' in asm
+  629 |   __ASM volatile ("VMSR fpscr, %0" : : "r" (fpscr) : "vfpcc");
+      |                                                      ^
+USER/stm32f4xx_it.c(24): warning: In file included from...
+USER\stm32f4xx_it.h(30): warning: In file included from...
+USER\stm32f4xx.h(11581): warning: 'DBGMCU_APB2_FZ_DBG_TIM1_STOP' macro redefined [-Wmacro-redefined]
+ 11581 | #define  DBGMCU_APB2_FZ_DBG_TIM1_STOP        DBGMCU_APB1_FZ_DBG_TIM1_STOP    
+       |          ^
+USER\stm32f4xx.h(11574): note: previous definition is here
+ 11574 | #define  DBGMCU_APB2_FZ_DBG_TIM1_STOP        ((uint32_t)0x00000001)
+       |          ^
+USER\stm32f4xx.h(11582): warning: 'DBGMCU_APB2_FZ_DBG_TIM8_STOP' macro redefined [-Wmacro-redefined]
+ 11582 | #define  DBGMCU_APB2_FZ_DBG_TIM8_STOP        DBGMCU_APB1_FZ_DBG_TIM8_STOP
+       |          ^
+USER\stm32f4xx.h(11575): note: previous definition is here
+ 11575 | #define  DBGMCU_APB2_FZ_DBG_TIM8_STOP        ((uint32_t)0x00000002)
+       |          ^
+USER\stm32f4xx.h(11583): warning: 'DBGMCU_APB2_FZ_DBG_TIM9_STOP' macro redefined [-Wmacro-redefined]
+ 11583 | #define  DBGMCU_APB2_FZ_DBG_TIM9_STOP        DBGMCU_APB1_FZ_DBG_TIM9_STOP
+       |          ^
+USER\stm32f4xx.h(11576): note: previous definition is here
+ 11576 | #define  DBGMCU_APB2_FZ_DBG_TIM9_STOP        ((uint32_t)0x00010000)
+       |          ^
+USER\stm32f4xx.h(11584): warning: 'DBGMCU_APB2_FZ_DBG_TIM10_STOP' macro redefined [-Wmacro-redefined]
+ 11584 | #define  DBGMCU_APB2_FZ_DBG_TIM10_STOP       DBGMCU_APB1_FZ_DBG_TIM10_STOP
+       |          ^
+USER\stm32f4xx.h(11577): note: previous definition is here
+ 11577 | #define  DBGMCU_APB2_FZ_DBG_TIM10_STOP       ((uint32_t)0x00020000)
+       |          ^
+USER\stm32f4xx.h(11585): warning: 'DBGMCU_APB2_FZ_DBG_TIM11_STOP' macro redefined [-Wmacro-redefined]
+ 11585 | #define  DBGMCU_APB2_FZ_DBG_TIM11_STOP       DBGMCU_APB1_FZ_DBG_TIM11_STOP
+       |          ^
+USER\stm32f4xx.h(11578): note: previous definition is here
+ 11578 | #define  DBGMCU_APB2_FZ_DBG_TIM11_STOP       ((uint32_t)0x00040000)
+       |          ^
+USER/stm32f4xx_it.c(25): error: 'main.h' file not found
+   25 | #include "main.h"
+      |          ^~~~~~~~
+5 warnings and 3 errors generated.
+compiling stm32f4xx_it.c...
+assembling startup_stm32f401xx.s...
+assembling startup_stm32f40_41xxx.s...
+USER/system_stm32f4xx.c(310): warning: In file included from...
+USER\stm32f4xx.h(115): error: "Please select first the target STM32F4xx device used in your application (in stm32f4xx.h file)"
+  115 |  #error "Please select first the target STM32F4xx device used in your application (in stm32f4xx.h file)"
+      |   ^
+USER/system_stm32f4xx.c(310): warning: In file included from...
+USER\stm32f4xx.h(811): warning: In file included from...
+./CORE\core_cm4.h(189): warning: In file included from...
+./CORE\core_cmFunc.h(629): error: unknown register name 'vfpcc' in asm
+  629 |   __ASM volatile ("VMSR fpscr, %0" : : "r" (fpscr) : "vfpcc");
+      |                                                      ^
+USER/system_stm32f4xx.c(310): warning: In file included from...
+USER\stm32f4xx.h(11581): warning: 'DBGMCU_APB2_FZ_DBG_TIM1_STOP' macro redefined [-Wmacro-redefined]
+ 11581 | #define  DBGMCU_APB2_FZ_DBG_TIM1_STOP        DBGMCU_APB1_FZ_DBG_TIM1_STOP    
+       |          ^
+USER\stm32f4xx.h(11574): note: previous definition is here
+ 11574 | #define  DBGMCU_APB2_FZ_DBG_TIM1_STOP        ((uint32_t)0x00000001)
+       |          ^
+USER\stm32f4xx.h(11582): warning: 'DBGMCU_APB2_FZ_DBG_TIM8_STOP' macro redefined [-Wmacro-redefined]
+ 11582 | #define  DBGMCU_APB2_FZ_DBG_TIM8_STOP        DBGMCU_APB1_FZ_DBG_TIM8_STOP
+       |          ^
+USER\stm32f4xx.h(11575): note: previous definition is here
+ 11575 | #define  DBGMCU_APB2_FZ_DBG_TIM8_STOP        ((uint32_t)0x00000002)
+       |          ^
+USER\stm32f4xx.h(11583): warning: 'DBGMCU_APB2_FZ_DBG_TIM9_STOP' macro redefined [-Wmacro-redefined]
+ 11583 | #define  DBGMCU_APB2_FZ_DBG_TIM9_STOP        DBGMCU_APB1_FZ_DBG_TIM9_STOP
+       |          ^
+USER\stm32f4xx.h(11576): note: previous definition is here
+ 11576 | #define  DBGMCU_APB2_FZ_DBG_TIM9_STOP        ((uint32_t)0x00010000)
+       |          ^
+USER\stm32f4xx.h(11584): warning: 'DBGMCU_APB2_FZ_DBG_TIM10_STOP' macro redefined [-Wmacro-redefined]
+ 11584 | #define  DBGMCU_APB2_FZ_DBG_TIM10_STOP       DBGMCU_APB1_FZ_DBG_TIM10_STOP
+       |          ^
+USER\stm32f4xx.h(11577): note: previous definition is here
+ 11577 | #define  DBGMCU_APB2_FZ_DBG_TIM10_STOP       ((uint32_t)0x00020000)
+       |          ^
+USER\stm32f4xx.h(11585): warning: 'DBGMCU_APB2_FZ_DBG_TIM11_STOP' macro redefined [-Wmacro-redefined]
+ 11585 | #define  DBGMCU_APB2_FZ_DBG_TIM11_STOP       DBGMCU_APB1_FZ_DBG_TIM11_STOP
+       |          ^
+USER\stm32f4xx.h(11578): note: previous definition is here
+ 11578 | #define  DBGMCU_APB2_FZ_DBG_TIM11_STOP       ((uint32_t)0x00040000)
+       |          ^
+USER/system_stm32f4xx.c(568): error: use of undeclared identifier 'HSE_VALUE'
+  568 |       SystemCoreClock = HSE_VALUE;
+      |                         ^
+5 warnings and 3 errors generated.
+compiling system_stm32f4xx.c...
+assembling startup_stm32f411xe.s...
+USER/main.c(1): warning: In file included from...
+USER\stm32f4xx.h(115): error: "Please select first the target STM32F4xx device used in your application (in stm32f4xx.h file)"
+  115 |  #error "Please select first the target STM32F4xx device used in your application (in stm32f4xx.h file)"
+      |   ^
+USER/main.c(1): warning: In file included from...
+USER\stm32f4xx.h(811): warning: In file included from...
+./CORE\core_cm4.h(189): warning: In file included from...
+./CORE\core_cmFunc.h(629): error: unknown register name 'vfpcc' in asm
+  629 |   __ASM volatile ("VMSR fpscr, %0" : : "r" (fpscr) : "vfpcc");
+      |                                                      ^
+USER/main.c(1): warning: In file included from...
+USER\stm32f4xx.h(11581): warning: 'DBGMCU_APB2_FZ_DBG_TIM1_STOP' macro redefined [-Wmacro-redefined]
+ 11581 | #define  DBGMCU_APB2_FZ_DBG_TIM1_STOP        DBGMCU_APB1_FZ_DBG_TIM1_STOP    
+       |          ^
+USER\stm32f4xx.h(11574): note: previous definition is here
+ 11574 | #define  DBGMCU_APB2_FZ_DBG_TIM1_STOP        ((uint32_t)0x00000001)
+       |          ^
+USER\stm32f4xx.h(11582): warning: 'DBGMCU_APB2_FZ_DBG_TIM8_STOP' macro redefined [-Wmacro-redefined]
+ 11582 | #define  DBGMCU_APB2_FZ_DBG_TIM8_STOP        DBGMCU_APB1_FZ_DBG_TIM8_STOP
+       |          ^
+USER\stm32f4xx.h(11575): note: previous definition is here
+ 11575 | #define  DBGMCU_APB2_FZ_DBG_TIM8_STOP        ((uint32_t)0x00000002)
+       |          ^
+USER\stm32f4xx.h(11583): warning: 'DBGMCU_APB2_FZ_DBG_TIM9_STOP' macro redefined [-Wmacro-redefined]
+ 11583 | #define  DBGMCU_APB2_FZ_DBG_TIM9_STOP        DBGMCU_APB1_FZ_DBG_TIM9_STOP
+       |          ^
+USER\stm32f4xx.h(11576): note: previous definition is here
+ 11576 | #define  DBGMCU_APB2_FZ_DBG_TIM9_STOP        ((uint32_t)0x00010000)
+       |          ^
+USER\stm32f4xx.h(11584): warning: 'DBGMCU_APB2_FZ_DBG_TIM10_STOP' macro redefined [-Wmacro-redefined]
+ 11584 | #define  DBGMCU_APB2_FZ_DBG_TIM10_STOP       DBGMCU_APB1_FZ_DBG_TIM10_STOP
+       |          ^
+USER\stm32f4xx.h(11577): note: previous definition is here
+ 11577 | #define  DBGMCU_APB2_FZ_DBG_TIM10_STOP       ((uint32_t)0x00020000)
+       |          ^
+USER\stm32f4xx.h(11585): warning: 'DBGMCU_APB2_FZ_DBG_TIM11_STOP' macro redefined [-Wmacro-redefined]
+ 11585 | #define  DBGMCU_APB2_FZ_DBG_TIM11_STOP       DBGMCU_APB1_FZ_DBG_TIM11_STOP
+       |          ^
+USER\stm32f4xx.h(11578): note: previous definition is here
+ 11578 | #define  DBGMCU_APB2_FZ_DBG_TIM11_STOP       ((uint32_t)0x00040000)
+       |          ^
+USER/main.c(2): error: 'stm32f4xx_gpio.h' file not found
+    2 | #include "stm32f4xx_gpio.h"
+      |          ^~~~~~~~~~~~~~~~~~
+5 warnings and 3 errors generated.
+compiling main.c...
+assembling startup_stm32f429_439xx.s...
+assembling startup_stm32f427_437xx.s...
+assembling startup_stm32f469_479xx.s...
+assembling startup_stm32f413_423xx.s...
+assembling startup_stm32f412xg.s...
+assembling startup_stm32f40xx.s...
+assembling startup_stm32f446xx.s...
+assembling startup_stm32f427x.s...
+assembling startup_stm32f410xx.s...
+FWLIB/src/misc.c(69): error: 'misc.h' file not found
+   69 | #include "misc.h"
+      |          ^~~~~~~~
+1 error generated.
+compiling misc.c...
+FWLIB/src/stm32f4xx_can.c(77): error: 'stm32f4xx_can.h' file not found
+   77 | #include "stm32f4xx_can.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_can.c...
+FWLIB/src/stm32f4xx_adc.c(99): error: 'stm32f4xx_adc.h' file not found
+   99 | #include "stm32f4xx_adc.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_adc.c...
+FWLIB/src/stm32f4xx_crc.c(22): error: 'stm32f4xx_crc.h' file not found
+   22 | #include "stm32f4xx_crc.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_crc.c...
+FWLIB/src/stm32f4xx_cec.c(86): error: 'stm32f4xx_cec.h' file not found
+   86 | #include "stm32f4xx_cec.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_cec.c...
+FWLIB/src/stm32f4xx_cryp.c(157): error: 'stm32f4xx_cryp.h' file not found
+  157 | #include "stm32f4xx_cryp.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_cryp.c...
+FWLIB/src/stm32f4xx_cryp_aes.c(48): error: 'stm32f4xx_cryp.h' file not found
+   48 | #include "stm32f4xx_cryp.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_cryp_aes.c...
+FWLIB/src/stm32f4xx_cryp_des.c(41): error: 'stm32f4xx_cryp.h' file not found
+   41 | #include "stm32f4xx_cryp.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_cryp_des.c...
+FWLIB/src/stm32f4xx_dcmi.c(79): error: 'stm32f4xx_dcmi.h' file not found
+   79 | #include "stm32f4xx_dcmi.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_dcmi.c...
+FWLIB/src/stm32f4xx_dac.c(124): error: 'stm32f4xx_dac.h' file not found
+  124 | #include "stm32f4xx_dac.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_dac.c...
+FWLIB/src/stm32f4xx_dbgmcu.c(22): error: 'stm32f4xx_dbgmcu.h' file not found
+   22 | #include "stm32f4xx_dbgmcu.h"
+      |          ^~~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_dbgmcu.c...
+FWLIB/src/stm32f4xx_cryp_tdes.c(41): error: 'stm32f4xx_cryp.h' file not found
+   41 | #include "stm32f4xx_cryp.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_cryp_tdes.c...
+FWLIB/src/stm32f4xx_dfsdm.c(36): error: 'stm32f4xx_dfsdm.h' file not found
+   36 | #include "stm32f4xx_dfsdm.h"
+      |          ^~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_dfsdm.c...
+FWLIB/src/stm32f4xx_dma.c(117): error: 'stm32f4xx_dma.h' file not found
+  117 | #include "stm32f4xx_dma.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_dma.c...
+FWLIB/src/stm32f4xx_dma2d.c(51): error: 'stm32f4xx_dma2d.h' file not found
+   51 | #include "stm32f4xx_dma2d.h"
+      |          ^~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_dma2d.c...
+FWLIB/src/stm32f4xx_dsi.c(37): error: 'stm32f4xx_dsi.h' file not found
+   37 | #include "stm32f4xx_dsi.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_dsi.c...
+FWLIB/src/stm32f4xx_exti.c(61): error: 'stm32f4xx_exti.h' file not found
+   61 | #include "stm32f4xx_exti.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_exti.c...
+FWLIB/src/stm32f4xx_flash_ramfunc.c(51): error: 'stm32f4xx_flash_ramfunc.h' file not found
+   51 | #include "stm32f4xx_flash_ramfunc.h"
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_flash_ramfunc.c...
+FWLIB/src/stm32f4xx_flash.c(65): error: 'stm32f4xx_flash.h' file not found
+   65 | #include "stm32f4xx_flash.h"
+      |          ^~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_flash.c...
+FWLIB/src/stm32f4xx_fmc.c(29): error: 'stm32f4xx_fmc.h' file not found
+   29 | #include "stm32f4xx_fmc.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_fmc.c...
+FWLIB/src/stm32f4xx_fmpi2c.c(72): error: 'stm32f4xx_fmpi2c.h' file not found
+   72 | #include "stm32f4xx_fmpi2c.h"
+      |          ^~~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_fmpi2c.c...
+FWLIB/src/stm32f4xx_fsmc.c(28): error: 'stm32f4xx_fsmc.h' file not found
+   28 | #include "stm32f4xx_fsmc.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_fsmc.c...
+FWLIB/src/stm32f4xx_gpio.c(77): error: 'stm32f4xx_gpio.h' file not found
+   77 | #include "stm32f4xx_gpio.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_gpio.c...
+FWLIB/src/stm32f4xx_hash.c(116): error: 'stm32f4xx_hash.h' file not found
+  116 | #include "stm32f4xx_hash.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_hash.c...
+FWLIB/src/stm32f4xx_hash_md5.c(40): error: 'stm32f4xx_hash.h' file not found
+   40 | #include "stm32f4xx_hash.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_hash_md5.c...
+FWLIB/src/stm32f4xx_hash_sha1.c(40): error: 'stm32f4xx_hash.h' file not found
+   40 | #include "stm32f4xx_hash.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_hash_sha1.c...
+FWLIB/src/stm32f4xx_i2c.c(85): error: 'stm32f4xx_i2c.h' file not found
+   85 | #include "stm32f4xx_i2c.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_i2c.c...
+FWLIB/src/stm32f4xx_iwdg.c(78): error: 'stm32f4xx_iwdg.h' file not found
+   78 | #include "stm32f4xx_iwdg.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_iwdg.c...
+FWLIB/src/stm32f4xx_lptim.c(89): error: 'stm32f4xx_lptim.h' file not found
+   89 | #include "stm32f4xx_lptim.h"
+      |          ^~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_lptim.c...
+FWLIB/src/stm32f4xx_ltdc.c(69): error: 'stm32f4xx_ltdc.h' file not found
+   69 | #include "stm32f4xx_ltdc.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_ltdc.c...
+FWLIB/src/stm32f4xx_pwr.c(31): error: 'stm32f4xx_pwr.h' file not found
+   31 | #include "stm32f4xx_pwr.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_pwr.c...
+FWLIB/src/stm32f4xx_qspi.c(75): error: 'stm32f4xx_qspi.h' file not found
+   75 | #include "stm32f4xx_qspi.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_qspi.c...
+FWLIB/src/stm32f4xx_rcc.c(52): error: 'stm32f4xx_rcc.h' file not found
+   52 | #include "stm32f4xx_rcc.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_rcc.c...
+FWLIB/src/stm32f4xx_rng.c(49): error: 'stm32f4xx_rng.h' file not found
+   49 | #include "stm32f4xx_rng.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_rng.c...
+FWLIB/src/stm32f4xx_sai.c(119): error: 'stm32f4xx_sai.h' file not found
+  119 | #include "stm32f4xx_sai.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_sai.c...
+FWLIB/src/stm32f4xx_rtc.c(278): error: 'stm32f4xx_rtc.h' file not found
+  278 | #include "stm32f4xx_rtc.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_rtc.c...
+FWLIB/src/stm32f4xx_sdio.c(149): error: 'stm32f4xx_sdio.h' file not found
+  149 | #include "stm32f4xx_sdio.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_sdio.c...
+FWLIB/src/stm32f4xx_spdifrx.c(27): error: 'stm32f4xx_spdifrx.h' file not found
+   27 | #include "stm32f4xx_spdifrx.h"
+      |          ^~~~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_spdifrx.c...
+FWLIB/src/stm32f4xx_spi.c(152): error: 'stm32f4xx_spi.h' file not found
+  152 | #include "stm32f4xx_spi.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_spi.c...
+FWLIB/src/stm32f4xx_syscfg.c(43): error: 'stm32f4xx_syscfg.h' file not found
+   43 | #include "stm32f4xx_syscfg.h"
+      |          ^~~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_syscfg.c...
+FWLIB/src/stm32f4xx_tim.c(112): error: 'stm32f4xx_tim.h' file not found
+  112 | #include "stm32f4xx_tim.h"
+      |          ^~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_tim.c...
+FWLIB/src/stm32f4xx_usart.c(85): error: 'stm32f4xx_usart.h' file not found
+   85 | #include "stm32f4xx_usart.h"
+      |          ^~~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_usart.c...
+FWLIB/src/stm32f4xx_wwdg.c(77): error: 'stm32f4xx_wwdg.h' file not found
+   77 | #include "stm32f4xx_wwdg.h"
+      |          ^~~~~~~~~~~~~~~~~~
+1 error generated.
+compiling stm32f4xx_wwdg.c...
+".\Objects\GY_86Driver.axf" - 52 Error(s), 15 Warning(s).
+
+<h2>Software Packages used:</h2>
+
+Package Vendor: ARM
+                https://www.keil.com/pack/ARM.CMSIS.6.2.0.pack
+                ARM::CMSIS@6.2.0
+                CMSIS (Common Microcontroller Software Interface Standard)
+   * Component: CORE Version: 6.1.1
+
+Package Vendor: Keil
+                https://www.keil.com/pack/Keil.STM32F4xx_DFP.3.1.1.pack
+                Keil::STM32F4xx_DFP@3.1.1
+                STMicroelectronics STM32F4 Series Device Support
+
+<h2>Collection of Component include folders:</h2>
+  ./RTE/_Target_1
+  E:/Keil_v5/Pack/ARM/CMSIS/6.2.0/CMSIS/Core/Include
+
+<h2>Collection of Component Files used:</h2>
+
+   * Component: ARM::CMSIS:CORE@6.1.1
+Target not created.
+Build Time Elapsed:  00:00:03
+</pre>
+</body>
+</html>

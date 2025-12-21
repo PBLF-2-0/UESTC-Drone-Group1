@@ -1,0 +1,9 @@
+--cpu=Cortex-M4.fp.sp
+".\objects\main.o"
+".\objects\clock.o"
+".\objects\startup_stm32f10x_md.o"
+".\objects\i2c_init.o"
+--strict --scatter ".\Objects\GY_86Driver.sct"
+--summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
+--info sizes --info totals --info unused --info veneers
+--list ".\Listings\GY_86Driver.map" -o .\Objects\GY_86Driver.axf
