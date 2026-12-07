@@ -338,7 +338,7 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls>--fpu=SoftVFP</MiscControls>
-              <Define>STM32F401xE,ENABLE_OLED=1,ENABLE_BOARD_BENCH=1,ENABLE_DSHOT=1,ENABLE_DIRECT_MOTOR_KEYS=1,ENABLE_BOARD_FLASH=1,IMU_RATE_HZ=250u,HW_I2C_HZ=400000u</Define>
+              <Define>STM32F401xE,ENABLE_OLED=1,ENABLE_BOARD_BENCH=1,ENABLE_DSHOT=1,ENABLE_DIRECT_MOTOR_KEYS=1,ENABLE_BOARD_FLASH=1,RC_MODE_PPM=0,ENABLE_IMU_IRQ=1,IMU_RATE_HZ=250u,HW_I2C_HZ=400000u</Define>
               <Undefine></Undefine>
               <IncludePath>.\Include;.\Config;.\Hardware;.\third_party\ucos2\Source;.\third_party\ucos2\Ports\ARM-Cortex-M\ARMv7-M\ARM</IncludePath>
             </VariousControls>
@@ -495,6 +495,62 @@
               <FilePath>.\Hardware\motor_dshot.c</FilePath>
             </File>
             <File>
+              <FileName>motor_pwm.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\motor_pwm.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>0</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>0</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
               <FileName>mtf_uart_dma.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Hardware\mtf_uart_dma.c</FilePath>
@@ -523,6 +579,62 @@
               <FileName>power_adc.c</FileName>
               <FileType>1</FileType>
               <FilePath>.\Hardware\power_adc.c</FilePath>
+            </File>
+            <File>
+              <FileName>ppm_capture.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\Hardware\ppm_capture.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>0</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>0</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
             </File>
             <File>
               <FileName>sbus_capture.c</FileName>
@@ -1035,6 +1147,11 @@
               <FileName>power_adc.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\Include\power_adc.h</FilePath>
+            </File>
+            <File>
+              <FileName>ppm.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\Include\ppm.h</FilePath>
             </File>
             <File>
               <FileName>rc_input.h</FileName>

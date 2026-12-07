@@ -2,6 +2,7 @@
 #include "reg.h"
 #include "ucos_ii.h"
 
+#if ENABLE_IMU_IRQ
 #define EXTI_IMR MMIO32(0x40013c00u)
 #define EXTI_RTSR MMIO32(0x40013c08u)
 #define EXTI_FTSR MMIO32(0x40013c0cu)
@@ -14,10 +15,12 @@ static volatile uint8_t pending;
 static volatile uint32_t imu_cycles, imu_tick;
 static volatile bool imu_stamped;
 static void (*notify_task)(void);
+#endif
 volatile struct attitude_irq_stats g_attitude_irq;
 
 void attitude_irq_init(void (*notify)(void))
 {
+#if ENABLE_IMU_IRQ
     notify_task = notify;
     MMIO32(0x40023830u) |= (1u << 1) | (1u << 3); /* GPIOB and GPIOD */
     (void)MMIO32(0x40023830u);
@@ -34,10 +37,14 @@ void attitude_irq_init(void (*notify)(void))
     MMIO8(0xe000e400u + EXTI4_IRQ) = 7u << 4;
     MMIO32(0xe000e280u) = (1u << EXTI2_IRQ) | (1u << EXTI4_IRQ);
     MMIO32(0xe000e100u) = (1u << EXTI2_IRQ) | (1u << EXTI4_IRQ);
+#else
+    (void)notify;
+#endif
 }
 
 void attitude_irq_configure(unsigned device, bool enabled, bool rising)
 {
+#if ENABLE_IMU_IRQ
     const bool imu = device == ATTITUDE_IMU_EDGE;
     const unsigned pin = imu ? IMU_PIN : MAG_PIN;
     const uint32_t bit = 1u << pin;
@@ -49,18 +56,26 @@ void attitude_irq_configure(unsigned device, bool enabled, bool rising)
     EXTI_FTSR = (EXTI_FTSR & ~bit) | (rising ? 0u : bit);
     EXTI_PR = bit;
     if (enabled) EXTI_IMR |= bit;
+#else
+    (void)device; (void)enabled; (void)rising;
+#endif
 }
 
 uint8_t attitude_irq_take(void)
 {
+#if ENABLE_IMU_IRQ
     OS_CPU_SR cpu_sr;
     OS_ENTER_CRITICAL();
     const uint8_t edges = pending;
     pending = 0;
     OS_EXIT_CRITICAL();
     return edges;
+#else
+    return 0u;
+#endif
 }
 
+#if ENABLE_IMU_IRQ
 static void data_ready(uint32_t line, uint8_t event, volatile uint32_t *count)
 {
     if (!(EXTI_PR & line)) return;
@@ -75,17 +90,24 @@ static void data_ready(uint32_t line, uint8_t event, volatile uint32_t *count)
     if (wake) notify_task();
     OSIntExit();
 }
+#endif
 
 bool attitude_irq_imu_stamp(uint32_t *cycles, uint32_t *tick)
 {
+#if ENABLE_IMU_IRQ
     OS_CPU_SR cpu_sr;
     OS_ENTER_CRITICAL();
     const bool stamped = imu_stamped;
     *cycles = imu_cycles; *tick = imu_tick;
     OS_EXIT_CRITICAL();
     return stamped;
+#else
+    (void)cycles; (void)tick;
+    return false;
+#endif
 }
 
+#if ENABLE_IMU_IRQ
 void EXTI2_IRQHandler(void)
 {
     /* First thing: the instant of the edge (DWT CYCCNT, 84 per us). */
@@ -94,3 +116,4 @@ void EXTI2_IRQHandler(void)
     data_ready(1u << IMU_PIN, ATTITUDE_IMU_EDGE, &g_attitude_irq.imu);
 }
 void EXTI4_IRQHandler(void) { data_ready(1u << MAG_PIN, ATTITUDE_MAG_EDGE, &g_attitude_irq.mag); }
+#endif

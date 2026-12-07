@@ -1,7 +1,7 @@
-/* F401 v3. One motor task arbitrates the Bluetooth PID bench and the
+/* F401 v3.5. One motor task arbitrates the Bluetooth PID bench and the
  * receiver-driven stage controller. Board keys do not actuate motors.
- * Receiver: SBUS only. Attitude: MPU6050/HMC5883L data-ready interrupts with a
- * periodic catch-up read; there is no selectable polling mode. */
+ * Build-time options select motor output (DShot300 or 50 Hz PWM), receiver
+ * (SBUS or PPM), and GY-87/GY-86 sampling (EXTI data-ready or I2C polling). */
 #include "ucos_ii.h"
 #include "integration_cfg.h"
 #include "integration.h"
@@ -28,7 +28,11 @@
 #include "attitude_irq.h"
 #include "gy87.h"
 #include "delay.h"
+#if RC_MODE_PPM
+#include "ppm.h"
+#else
 #include "sbus.h"
+#endif
 #include "telemetry.h"
 #include "mtf02.h"
 #include "reg.h"
@@ -159,6 +163,15 @@ static uint32_t consumed_sample_cycles;
 static struct { uint32_t gap_max_cycles, samples; bool have; } diag_imu;
 /* IMU chips that lost power and restarted in flight (PWR_MGMT_1 read 0x40). */
 static volatile uint32_t g_imu_power_resets;
+static inline bool rc_is_failsafe(const struct rc_snapshot *rc)
+{
+#if RC_MODE_PPM
+    (void)rc;
+    return false;
+#else
+    return (rc->sbus_flags & SBUS_FAILSAFE) != 0u;
+#endif
+}
 #if defined(ENABLE_BOARD_FLASH) && ENABLE_BOARD_FLASH
 static void record_stage_transition(uint32_t now,bool pilot_takeover)
 {
@@ -174,7 +187,7 @@ static void record_stage_transition(uint32_t now,bool pilot_takeover)
         const bool takeover=pilot_takeover && previous.mode>STAGE_MANUAL && next.mode==STAGE_MANUAL &&
                             next.reason==STAGE_OK;
         struct stage_log_event e={.ms=now,.from=previous.mode,.to=next.mode,
-            .reason=takeover?STAGE_LOG_TAKEOVER:next.reason,.flags=flags,.receiver=RC_PROTOCOL_SBUS,
+            .reason=takeover?STAGE_LOG_TAKEOVER:next.reason,.flags=flags,.receiver=RC_ACTIVE_PROTOCOL,
             .height_mm=input->height_ok && input->height>=0.f && input->height<=10.f ?
                        (uint16_t)(input->height*1000.f+.5f):UINT16_MAX,
             .collective=(uint16_t)(controller->output.collective*1000.f+.5f),
@@ -236,10 +249,8 @@ void board_flash_snapshot(struct flash_log_record *record)
 #if defined(ENABLE_OLED) && ENABLE_OLED
     record->oled_count = g_oled.cycles;
 #endif
-#if defined(ENABLE_DSHOT) && ENABLE_DSHOT
-    record->motor_mask = g_dshot.active_mask;
-    record->dshot_errors = g_dshot.errors;
-#endif
+    record->motor_mask = motor_output_active_mask();
+    record->dshot_errors = motor_output_errors();
 #if defined(ENABLE_BOARD_BENCH) && ENABLE_BOARD_BENCH
     if (now - g_esc_power_tick <= 200u && (g_esc_power.flags & ESC_VIN_VALID)) {
         record->vdda_mv = g_esc_power.vdda_mv;
@@ -450,7 +461,7 @@ static enum remote_stop_reason motor_guard_reason(uint32_t now,uint32_t boot,enu
         g_board_clock.source==BOARD_CLOCK_HSI_ONLY || !platform_live_allowed() ||
         (pid_trial_busy() && !pid_trial_power_active())) return REMOTE_NOT_READY;
     if (g_battery_cells!=3u) return REMOTE_MODE_CHANGED;
-    if (g_dshot.fault) return REMOTE_IO_FAULT; /* retried single errors only count */
+    if (motor_output_fault()) return REMOTE_IO_FAULT; /* retried single errors only count */
     if (!pid_imu.valid || now-pid_imu.tick>PID_POWER_IMU_MAX_AGE_MS) return REMOTE_IMU_LOST;
     return supply;
 }
@@ -463,7 +474,7 @@ static void record_pid_stop_inputs(uint32_t now)
     const uint32_t tick=g_esc_power_tick;
     now=OSTimeGet();
     OS_EXIT_CRITICAL();
-    pid_trial_stop_observation(now-tick,power.flags,power.vin_prot_mv,g_dshot.errors);
+    pid_trial_stop_observation(now-tick,power.flags,power.vin_prot_mv,motor_output_errors());
 }
 
 /* PERI reply values, see stage_link.h. */
@@ -715,7 +726,8 @@ static void record_rows(uint32_t now, const uint16_t commands[4])
     aux[18] = (uint8_t)clamp_s8(in->right * 125.f);
     aux[19] = (uint8_t)clamp_s8(in->forward * 125.f);
     aux[20] = (uint8_t)clamp_s8(in->yaw * 125.f);
-    aux[21] = (uint8_t)(g_dshot.errors > 255u ? 255u : g_dshot.errors);
+    const uint32_t motor_errors = motor_output_errors();
+    aux[21] = (uint8_t)(motor_errors > 255u ? 255u : motor_errors);
     put_s16(aux + 22, clamp16(o->target_rate[2] * ddeg));
     put_s16(aux + 24, clamp16(in->lift * 1000.f)); /* row format 2; the knob is row byte 20 */
     put_s16(aux + 26, clamp16(o->collective * 1000.f));
@@ -817,7 +829,7 @@ static bool remote_setting(struct remote_message request, struct remote_message 
     case 'X': /* LED test: 1 end, 2..4 red/green/blue for 3 s; not while a motor turns */
         if (request.value > 4u) return false;
         if (request.value) {
-            if (request.value > 1u && g_dshot.active_mask) return false;
+            if (request.value > 1u && motor_output_active_mask()) return false;
             board_bench_led_test(request.value - 1u, OSTimeGet());
         }
         *reply = (struct remote_message){.kind = 'x', .value = board_bench_led_testing() + 1u};
@@ -960,7 +972,7 @@ static bool sample_stage(uint32_t now)
     const bool previous_sample=flight.seen_imu && in->imu_ms==imu.tick;
     in->imu_ok=imu.valid && now-imu.tick<=PID_POWER_IMU_MAX_AGE_MS;
     stage_radio_frame(&flight,rc.channels,rc_fresh(now,rc.last_tick,rc.valid),
-        (rc.sbus_flags&SBUS_FAILSAFE)!=0u,rc.last_tick,now);
+        rc_is_failsafe(&rc),rc.last_tick,now);
     flight.mag_fresh=(g_sensor.valid_mask&SENSOR_MAG) && now-g_sensor.good_tick[1]<150u;
     if (!in->imu_ok) {
         if (in->xy_ok) stage_diag_imu_loss(now);
@@ -1542,18 +1554,18 @@ static void motor_task(void *arg)
         /* An absent receiver is handled by the flight controller. A real low
          * on the enabled kill channel has unconditional priority. */
         keep_settings(now,!flight.control.active && flight.cal.state!=CAL_RUNNING && !pid_trial_busy() &&
-                      !bench.token && !bench.armed && !g_dshot.active_mask &&
+                      !bench.token && !bench.armed && !motor_output_active_mask() &&
                       cal.accel.state!=CAL_STATE_RUNNING && cal.mag.state!=CAL_STATE_RUNNING);
 #if defined(ENABLE_BOARD_FLASH) && ENABLE_BOARD_FLASH
         flight_rec_plan((unsigned)stage_param(PARAM_REC_MINUTES));
 #endif
         service_calibration(now,flight.control.active || pid_trial_busy() || bench.token || bench.armed ||
-                            g_dshot.active_mask || flight.test_motor);
+                            motor_output_active_mask() || flight.test_motor);
         bool heard=false; /* a valid request or frame arrived (link rate hunt) */
         /* A PLL failure leaves the core on HSI 16 MHz with every divider
-         * computed for 84 MHz (DShot, SysTick, links): no motor output. */
+         * computed for 84 MHz (motor timers, SysTick, links): no motor output. */
         const bool stage_power_ok = now-boot>=MOTOR_ARM_MS && settings_ready() && g_battery_cells==3u &&
-            !g_dshot.fault && supply==REMOTE_SAFE && g_board_clock.source!=BOARD_CLOCK_HSI_ONLY &&
+            !motor_output_fault() && supply==REMOTE_SAFE && g_board_clock.source!=BOARD_CLOCK_HSI_ONLY &&
             platform_live_allowed(); /* a watchdog, fault or brown-out reset is confirmed first */
         if(now-profile_since>=1000u) {
             stage_work.span_ms=now-profile_since;
@@ -1569,7 +1581,7 @@ static void motor_task(void *arg)
             nav_last.protocol=0; nav_last.flow_ok=false;
         }
         bool sample_ready=sampling && measured_stage_sample(now);
-        service_flow_cal(flight.control.active || bench.token || pid_trial_busy() || g_dshot.active_mask);
+        service_flow_cal(flight.control.active || bench.token || pid_trial_busy() || motor_output_active_mask());
         const bool kill_asserted=ch8_stop_enabled && rc_fresh(now,g_rc.last_tick,g_rc.valid) && !ch8_allowed;
         if (flight.control.active && !flight.control.preview && kill_asserted) {
             stage_disarm(&flight,STAGE_ARM_LOW);
@@ -1611,7 +1623,7 @@ static void motor_task(void *arg)
                         last_stage_query=now; have_stage_query=true;
                     }
                     struct stage_context context = {.busy=bench.armed || bench.token || pid_trial_busy(),
-                        .motor_output=g_dshot.active_mask!=0,
+                        .motor_output=motor_output_active_mask()!=0,
                         .power_ok=stage_power_ok,.kill_active=kill_asserted || flight.radio_held,
                         /* Pre-arm start checks (stage_link.h). */
                         .accel_calibrated=(cal.stored.flags&SENSOR_CAL_ACCEL)!=0u ? 1 : -1,
@@ -1782,7 +1794,7 @@ static void motor_task(void *arg)
         {   /* v3.5 Step 8 Lift off standalone supervisor: manages boot SWD-low
              * latch, continuous pre-arm status (RGB7/RGB8/OLED) and arming without PC. */
             struct stage_context lo_ctx = {.busy=bench.armed || bench.token || pid_trial_busy(),
-                .motor_output=g_dshot.active_mask!=0,
+                .motor_output=motor_output_active_mask()!=0,
                 .power_ok=stage_power_ok, .kill_active=kill_asserted || flight.radio_held,
                 .accel_calibrated=(cal.stored.flags&SENSOR_CAL_ACCEL)!=0u ? 1 : -1,
                 .gyro_bias_ok=pid_imu.valid ? 1 : -1, .have_i2c=true,
@@ -1852,7 +1864,7 @@ static void motor_task(void *arg)
             if (heard) { last_bt_ms = now; bt_seen = true; }
             const bool bt_ok = bt_seen && (uint32_t)(now - last_bt_ms) <= 2500u;
             const bool idle_now = !flight.control.active && !spinning && !pid_trial_busy() &&
-                                  !bench.armed && !g_dshot.active_mask && !flight.test_motor;
+                                  !bench.armed && !motor_output_active_mask() && !flight.test_motor;
             ui_idle = idle_now;
             if (ui_trim_req != trim_seen) {
                 trim_seen = ui_trim_req;
@@ -1884,7 +1896,7 @@ static void motor_task(void *arg)
             OS_ENTER_CRITICAL();
             rc_ui = g_rc;
             OS_EXIT_CRITICAL();
-            const bool rx_raw = rc_fresh(now, rc_ui.last_tick, rc_ui.valid) && !(rc_ui.sbus_flags & SBUS_FAILSAFE);
+            const bool rx_raw = rc_fresh(now, rc_ui.last_tick, rc_ui.valid) && !rc_is_failsafe(&rc_ui);
             bool raw_swd = false;
             uint8_t raw_swa = 3u;
             if (!sampling) raw_rc_switches(&rc_ui, rx_raw, &raw_swd, &raw_swa);
@@ -1916,9 +1928,9 @@ static void motor_task(void *arg)
             while (!(active & (1u << state.selected))) ++state.selected;
         }
         attitude_bias_hold = active || flight.control.active || pid_trial_busy() || bench.token || bench.armed || flight.test_motor;
-        if (motor_dshot_write_commands(commands, now)) {
+        if (motor_output_write_commands(commands, now)) {
             if (sample_ready) timing_add(&lat_control, microtime_cycles() - consumed_sample_cycles);
-            pid_trial_power_applied(g_dshot.command);
+            pid_trial_power_applied(motor_output_applied());
         } else {
             motor_output_stop();
             remote_bench_stop(&bench, REMOTE_IO_FAULT);
@@ -1952,15 +1964,19 @@ static void motor_task(void *arg)
         }
     }
 }
-/* Drains the SBUS capture ring every 2 ms (512 edges hold about 4 frames) and
- * publishes one CH1-CH8 snapshot for the controller, CH8 stop and telemetry. */
+/* Drains the receiver capture ring every 2 ms (SBUS or PPM) and publishes one
+ * CH1-CH8 snapshot for the controller, CH8 stop and telemetry. */
 static void rc_task(void *arg)
 {
     (void)arg;
     for (;;) {
         OSTimeDly(2u);
         platform_checkin(PLATFORM_TASK_RECEIVER, OSTimeGet());
+#if RC_MODE_PPM
+        const struct rc_snapshot sample=ppm_capture_snapshot();
+#else
         const struct rc_snapshot sample=sbus_capture_snapshot();
+#endif
         OS_CPU_SR cpu_sr; OS_ENTER_CRITICAL(); g_rc=sample; OS_EXIT_CRITICAL();
         ++g_integration.rc_cycles;
     }
@@ -1978,7 +1994,7 @@ static void sensor_task(void *arg)
     struct attitude_filter filter={0};
     struct baro_cycle baro = {0};
     uint32_t baro_due = 0u;
-    uint32_t next=OSTimeGet(), retry=next, imu_retry_at=next;
+    uint32_t next=OSTimeGet(), retry=next, imu_retry_at=next, imu_next=next;
     bool imu_irq_available = false;
     bool fifo_active = false;
     /* A single failed IMU transfer (EMI/NACK) is retried immediately before
@@ -2024,10 +2040,16 @@ static void sensor_task(void *arg)
         }
         const bool periodic = (int32_t)(now - next) >= 0;
         if (periodic) next = now + (fifo_active ? IMU_PERIOD_MS : SENSOR_PERIOD_MS);
+        const bool imu_polled = !fifo_active && (!ENABLE_IMU_IRQ || !imu_irq_available) &&
+                                (sample.ready_mask & SENSOR_MPU) != 0u;
+        const bool imu_poll_due = imu_polled && (int32_t)(now - imu_next) >= 0;
+        if (imu_poll_due) {
+            imu_next = (int32_t)(now - imu_next) > (int32_t)(2u * IMU_PERIOD_MS)
+                     ? now + IMU_PERIOD_MS : imu_next + IMU_PERIOD_MS;
+        }
         const bool imu_catchup = imu_retry && (int32_t)(now - imu_retry_at) >= 0;
-        /* Data-ready edges drive the IMU at IMU_RATE_HZ. The periodic pass is a
-         * catch-up read: it keeps the sensor alive if an edge is missed and
-         * marks it stale after three periods without new data. */
+        /* Data-ready edges drive the IMU at IMU_RATE_HZ when ENABLE_IMU_IRQ=1;
+         * with ENABLE_IMU_IRQ=0 (4-wire I2C GY-87/GY-86), imu_next polls at IMU_RATE_HZ. */
         const uint8_t edges = attitude_irq_take();
         if (imu_recovering && (int32_t)(now - imu_reinit_at) >= 0) {
             (void)hw_i2c_recover();
@@ -2047,8 +2069,15 @@ static void sensor_task(void *arg)
             if (!error) {
                 imu_recovering = false;
                 sample.ready_mask |= SENSOR_MPU;
-                imu_irq_available = !attitude_mpu_enable_interrupt();
+                const bool mpu_int_ok = !attitude_mpu_enable_interrupt();
+#if ENABLE_IMU_IRQ
+                imu_irq_available = mpu_int_ok;
                 attitude_irq_configure(ATTITUDE_IMU_EDGE, !fifo_active && imu_irq_available, true);
+#else
+                (void)mpu_int_ok;
+                imu_irq_available = false;
+                imu_next = OSTimeGet() + 1u;
+#endif
                 imu_failures = 0;
                 imu_retry = true; imu_retry_at = OSTimeGet() + 1u; /* read at once */
             } else if (OSTimeGet() - imu_lost_ms >= IMU_RECOVER_LIMIT_MS) {
@@ -2071,8 +2100,15 @@ static void sensor_task(void *arg)
                 sample.last_error[0]=error;
                 if (!error) {
                     sample.ready_mask |= SENSOR_MPU;
-                    imu_irq_available = !attitude_mpu_enable_interrupt();
+                    const bool mpu_int_ok = !attitude_mpu_enable_interrupt();
+#if ENABLE_IMU_IRQ
+                    imu_irq_available = mpu_int_ok;
                     attitude_irq_configure(ATTITUDE_IMU_EDGE, !fifo_active && imu_irq_available, true);
+#else
+                    (void)mpu_int_ok;
+                    imu_irq_available = false;
+                    imu_next = OSTimeGet();
+#endif
                 } else ++sample.errors[0];
             }
             if (!(sample.ready_mask&SENSOR_MAG)) {
@@ -2101,7 +2137,7 @@ static void sensor_task(void *arg)
              * 50 ms pass; MS5611 keeps its blocking read on the pass. */
             if (device == 2u && (baro.phase != BARO_IDLE || g_attitude_baro == ATTITUDE_BMP180)) {
                 if ((int32_t)(OSTimeGet() - baro_due) < 0) continue;
-            } else if (!periodic && !(edges&bit) && !(device == 0u && imu_catchup)) continue;
+            } else if (!periodic && !(edges&bit) && !(device == 0u && (imu_catchup || imu_poll_due))) continue;
             uint8_t error;
             if (device==0) {
                 int16_t accel[3], gyro[3];
@@ -2167,6 +2203,7 @@ static void sensor_task(void *arg)
             sample.last_error[device]=error;
             if (!error) { sample.valid_mask|=bit; sample.good_tick[device]=OSTimeGet(); }
             else if (device<2u && error==GY86_NOT_READY) {
+                if (device == 0u && imu_polled) imu_next = OSTimeGet() + 1u;
                 if (OSTimeGet() - sample.good_tick[device] > 3u * SENSOR_PERIOD_MS) {
                     sample.valid_mask &= ~bit;
                     if (device == 0u) sample.attitude.valid = false;
@@ -2199,6 +2236,7 @@ static void sensor_task(void *arg)
          * task) preempts right here and runs on it. */
         if (imu_fresh && stage_param(PARAM_CONTROL_TRIGGER)) (void)OSSemPost(control_event);
         uint32_t wake = next;
+        if (imu_polled && (int32_t)(imu_next - wake) < 0) wake = imu_next;
         if ((baro.phase != BARO_IDLE || (g_attitude_baro == ATTITUDE_BMP180 && (sample.ready_mask & SENSOR_BARO))) &&
             (int32_t)(baro_due - wake) < 0) wake = baro_due;
         if (imu_retry && (int32_t)(imu_retry_at - wake) < 0) wake = imu_retry_at;
@@ -2304,9 +2342,7 @@ static void power_telemetry(void)
     if (power.flags & ESC_CURRENT_CALIBRATED) comma_u(&b, power.current_ma);
     else comma_i(&b, -1);
     comma_u(&b, power.flags);
-#if defined(ENABLE_DSHOT) && ENABLE_DSHOT
-    comma_u(&b, g_dshot.active_mask);
-#endif
+    comma_u(&b, motor_output_active_mask());
     comma_u(&b, now-tick);
     comma_u(&b, adc.frames);comma_u(&b, adc.errors);comma_u(&b, adc.overruns);
     comma_u(&b, adc.restarts);comma_u(&b, adc.max_irq_cycles);comma_u(&b, adc.running);
@@ -2353,7 +2389,7 @@ static bool receiver_telemetry(const struct rc_snapshot *sample, uint32_t now)
     struct text_buffer text = {line, sizeof line, 0};
     text_append(&text, "R");
     const bool valid = rc_fresh(now, sample->last_tick, sample->valid);
-    comma_u(&text, RC_PROTOCOL_SBUS);
+    comma_u(&text, RC_ACTIVE_PROTOCOL);
     comma_u(&text, valid);
     comma_u(&text, sample->sbus_flags);
     comma_u(&text, sample->frames);
@@ -2473,10 +2509,11 @@ static void bluetooth_task(void *arg)
         comma_u(&b,rc_fresh(OSTimeGet(),rc.last_tick,rc.valid)); comma_u(&b,rc.channels[7]);
         comma_u(&b,motor_output_command(&g_motor)); comma_u(&b,g_integration.external_keys);
         comma_u(&b,g_i2c.nacks+g_i2c.timeouts+g_i2c.stuck+g_i2c.bus_errors); comma_u(&b,uart.errors);
-        comma_u(&b,RC_PROTOCOL_SBUS);
-        /* imu_mode: 2 = data-ready interrupts +-500 deg/s;
+        comma_u(&b,RC_ACTIVE_PROTOCOL);
+        /* imu_mode: 1 = I2C polling (no INT/DRDY pins);
+         * 2 = data-ready interrupts +-500 deg/s;
          * 3 = data-ready interrupts +-2000 deg/s (16.4 LSB per deg/s, gy86.h). */
-        comma_u(&b,MPU6050_GYRO_FS_SEL == 3u ? 3u : 2u);
+        comma_u(&b,!ENABLE_IMU_IRQ ? 1u : (MPU6050_GYRO_FS_SEL == 3u ? 3u : 2u));
         comma_u(&b,g_battery_cells);
         comma_u(&b,g_remote_bench.reason);
         text_append(&b,"\r\n");
@@ -2519,8 +2556,8 @@ static void board_bench_task(void *arg)
     for (;;) {
         OS_CPU_SR cpu_sr;
         OS_ENTER_CRITICAL();
-        const uint8_t motor_mask = (uint8_t)g_dshot.active_mask;
-        const uint16_t throttle = (uint16_t)g_dshot.throttle;
+        const uint8_t motor_mask = motor_output_active_mask();
+        const uint16_t throttle = motor_output_throttle();
         OS_EXIT_CRITICAL();
         board_bench_leds_enable();
         board_bench_motor_throttle(motor_mask, throttle);
@@ -2593,13 +2630,8 @@ static void oled_task(void *arg)
             OS_CPU_SR cpu_sr;
             OS_ENTER_CRITICAL();
             const struct motor_bench motor = g_motor;
-#if defined(ENABLE_DSHOT) && ENABLE_DSHOT
-            const uint8_t motor_mask = (uint8_t)g_dshot.active_mask;
-            const bool motor_fault = g_dshot.fault;
-#else
-            const uint8_t motor_mask = 0u;
-            const bool motor_fault = false;
-#endif
+            const uint8_t motor_mask = motor_output_active_mask();
+            const bool motor_fault = motor_output_fault();
             const bool imu_sample = (g_sensor.valid_mask & SENSOR_MPU) != 0u;
             const uint32_t imu_tick = g_sensor.good_tick[0];
             const uint32_t receiver_tick = g_rc.last_tick;
@@ -2680,11 +2712,14 @@ int main(void)
     attitude_irq_init(notify_attitude);
     create(input_task,input_stack,256,INPUT_PRIO,"Input");
     create(motor_task,motor_stack,MOTOR_STACK_WORDS,MOTOR_PRIO,"RemoteMotor");
-    /* The attitude sensor runs above the SBUS drain: its read follows the data-ready
-     * edge with the least latency, while the 512-edge capture ring covers ~28 ms of
-     * SBUS traffic, far more than one sensor pass. */
+    /* The attitude sensor runs above the receiver drain so data-ready reads
+     * run with low latency while the capture ring absorbs sensor jitter. */
     create(sensor_task,sensor_stack,384,SENSOR_PRIO,"GY86");
+#if RC_MODE_PPM
+    create(rc_task,rc_stack,256,SBUS_PRIO,"PPM");
+#else
     create(rc_task,rc_stack,256,SBUS_PRIO,"SBUS");
+#endif
     create(bluetooth_task,bluetooth_stack,BLUETOOTH_STACK_WORDS,BLUETOOTH_PRIO,"Bluetooth");
     USART1_Init(BLUETOOTH_BAUD);
 #if ENABLE_USART6
@@ -2705,7 +2740,11 @@ int main(void)
 #if defined(ENABLE_BOARD_FLASH) && ENABLE_BOARD_FLASH
     board_flash_start();
 #endif
+#if RC_MODE_PPM
+    ppm_capture_start();
+#else
     sbus_capture_start();
+#endif
     g_app.magic=0x32324d34u;
     OSStart(); app_panic(2);
 }

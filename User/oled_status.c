@@ -1,6 +1,7 @@
 #include "oled_status.h"
 #include "telemetry.h"
 #include "motor_dshot.h"
+#include "rc_input.h"
 #include "stage_link.h"
 #include "status_ui.h"
 
@@ -62,6 +63,7 @@ void oled_render_status(struct oled_frame *frame, const struct motor_bench *moto
 
     *frame = (struct oled_frame){0};
     oled_draw_text(frame, 2, 0, 1, title);
+#if defined(ENABLE_DSHOT) && ENABLE_DSHOT
     const uint32_t value = motor->pulse_us == MOTOR_TEST_US ? DSHOT_BENCH_THROTTLE : 0u;
     text_append(&text, "DS");
     if (value < 1000u) text_append(&text, "0");
@@ -69,6 +71,15 @@ void oled_render_status(struct oled_frame *frame, const struct motor_bench *moto
     if (value < 10u) text_append(&text, "0");
     text_u32(&text, value);
     oled_draw_text(frame, 89u, 0u, 1u, motor_fault ? "DS ERR" : command);
+#else
+    const uint32_t value = motor->pulse_us;
+    text_append(&text, "PW");
+    if (value < 1000u) text_append(&text, "0");
+    if (value < 100u) text_append(&text, "0");
+    if (value < 10u) text_append(&text, "0");
+    text_u32(&text, value);
+    oled_draw_text(frame, 89u, 0u, 1u, motor_fault ? "PW ERR" : command);
+#endif
     draw_measurement(frame, 1u, "VIN ", power->vin_prot_mv, (power->flags & ESC_VIN_VALID) != 0u,
                      false, "V");
     draw_measurement(frame, 2u, "CUR ", power->current_ma, (power->flags & ESC_CURRENT_CALIBRATED) != 0u,
@@ -83,7 +94,11 @@ void oled_render_status(struct oled_frame *frame, const struct motor_bench *moto
     else text_append(&battery_text, "--");
     text_append(&battery_text, "%");
     oled_draw_text(frame, 91, 1, 1, cells == 4u ? "4S --" : battery);
+#if RC_MODE_PPM
+    const char *rx = receiver_valid ? "PPM+ " : "PPM- ";
+#else
     const char *rx = receiver_valid ? "SBUS+" : "SBUS-";
+#endif
     oled_draw_text(frame, 77, 2, 1, imu_valid ? "I+" : "I-");
     oled_draw_text(frame, 95, 2, 1, rx);
     oled_draw_text(frame, 91, 3, 1, "RPM --");
