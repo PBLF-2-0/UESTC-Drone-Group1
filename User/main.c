@@ -2029,6 +2029,7 @@ static void sensor_task(void *arg)
         if (fifo != fifo_active) {
             fifo_active = fifo;
             next=now;
+            imu_next=now;
             attitude_irq_configure(ATTITUDE_IMU_EDGE, !fifo && imu_irq_available &&
                                    (sample.ready_mask & SENSOR_MPU), true);
         }
@@ -2236,7 +2237,9 @@ static void sensor_task(void *arg)
          * task) preempts right here and runs on it. */
         if (imu_fresh && stage_param(PARAM_CONTROL_TRIGGER)) (void)OSSemPost(control_event);
         uint32_t wake = next;
-        if (imu_polled && (int32_t)(imu_next - wake) < 0) wake = imu_next;
+        const bool imu_polled_now = !fifo_active && (!ENABLE_IMU_IRQ || !imu_irq_available) &&
+                                    (sample.ready_mask & SENSOR_MPU) != 0u;
+        if (imu_polled_now && (int32_t)(imu_next - wake) < 0) wake = imu_next;
         if ((baro.phase != BARO_IDLE || (g_attitude_baro == ATTITUDE_BMP180 && (sample.ready_mask & SENSOR_BARO))) &&
             (int32_t)(baro_due - wake) < 0) wake = baro_due;
         if (imu_retry && (int32_t)(imu_retry_at - wake) < 0) wake = imu_retry_at;

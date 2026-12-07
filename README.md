@@ -68,7 +68,7 @@ make integrated
 - `build/sbus/integrated.hex`
 - `build/sbus/integrated.map`
 
-### 自定义配置（可选构建参数）
+2. **自定义配置（可选构建参数）**：
 
 固件默认采用 **DShot300 电调 + SBUS 接收机 + GY-87/GY-86 数据就绪中断（250 Hz IMU / 400 kHz I2C）**，同时支持通过 `make` 参数按外设接线与硬件方案自由组合编译：
 
@@ -96,7 +96,7 @@ make integrated MOTOR_MODE=pwm RC_MODE=ppm IMU_IRQ=0 IMU_HZ=100 I2C_HZ=80000
 - `make clean`：清理 `build/` 目录。
 - 在 Keil uVision5 中切换上述配置时，可在 `Options for Target -> C/C++ -> Define` 修改 `ENABLE_DSHOT`、`RC_MODE_PPM`、`ENABLE_IMU_IRQ`、`IMU_RATE_HZ`、`HW_I2C_HZ`，并同步切换 `Hardware` 分组中互斥驱动文件（`motor_dshot.c` / `motor_pwm.c`、`sbus_capture.c` + `sbus_decoder.c` / `ppm_capture.c`）的 `Include in Target Build` 勾选状态。
 
-2. **烧录固件**（通过 ST-LINK/V2 连接 SWD 接口）：
+3. **烧录固件**（通过 ST-LINK/V2 连接 SWD 接口）：
 
 ```sh
 ./flash.sh

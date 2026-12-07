@@ -49,7 +49,7 @@ void ppm_edge(struct ppm_decoder *d, uint32_t tick_us, uint32_t now_ms)
             d->valid = true;
             d->last_frame_ms = now_ms;
             ++d->frames;
-        } else if (d->synced && d->count > 0u) {
+        } else if (d->synced && !d->bad_frame && d->count > 0u) {
             ++d->rejected;
         }
         d->synced = true;
