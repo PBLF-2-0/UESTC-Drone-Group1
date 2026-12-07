@@ -1,0 +1,14 @@
+; Same Flash/RAM limits and 2KiB reset stack reserve as the GNU linker script.
+LR_IROM1 0x08000000 0x00080000 {
+    ER_IROM1 0x08000000 0x00080000 {
+        startup_stm32f401xx_keil.o (RESET, +First)
+        *(InRoot$$Sections)
+        .ANY (+RO)
+    }
+    RW_IRAM1 0x20000000 0x00017800 {
+        .ANY (+RW +ZI)
+    }
+    RESET_STACK 0x20017800 UNINIT 0x00000800 {
+        startup_stm32f401xx_keil.o (STACK)
+    }
+}

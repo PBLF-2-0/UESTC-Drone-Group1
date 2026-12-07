@@ -1,0 +1,7 @@
+#ifndef APP_CFG_H
+#define APP_CFG_H
+#define CPU_CFG_NVIC_PRIO_BITS 4u
+#define CPU_CFG_KA_IPL_BOUNDARY 4u
+#define OS_CPU_EXCEPT_STK_SIZE 256u
+#define PROJECT_SOFT_FLOAT 1u
+#endif
